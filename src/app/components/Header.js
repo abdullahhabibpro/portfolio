@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { Sun, Moon, Github, Linkedin, Menu, X } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useScroll, useSpring } from 'framer-motion';
 import { useTheme } from '@/app/context/ThemeContext';
 import { useState, useEffect } from 'react';
 
@@ -12,6 +12,13 @@ export default function Header() {
   const [scrolled, setScrolled] = useState(false);
   const isDark = theme === 'dark';
 
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, {
+    stiffness: 100,
+    damping: 30,
+    restDelta: 0.001
+  });
+
   useEffect(() => {
     const handleScroll = () => {
       setScrolled(window.scrollY > 10);
@@ -20,237 +27,242 @@ export default function Header() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  // Lock body scroll when menu is open
+  useEffect(() => {
+    if (isOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = 'unset';
+    }
+    return () => {
+      document.body.style.overflow = 'unset';
+    };
+  }, [isOpen]);
+
   const navItems = ['about', 'skills', 'projects', 'experience', 'contact'];
 
   // Animation variants
   const navLinkVariants = {
     hidden: { y: -20, opacity: 0 },
     visible: { y: 0, opacity: 1 },
-    hover: { scale: 1.05, color: 'var(--color-accent)' }, // Using CSS variables for theme-dependent colors
   };
 
   const socialIconVariants = {
-    hover: { y: -3, scale: 1.1, color: 'var(--color-accent)' },
+    hover: { y: -3, scale: 1.1 },
   };
 
   const mobileMenuVariants = {
-    hidden: { opacity: 0, y: -50, height: 0 },
-    visible: { opacity: 1, y: 0, height: 'auto', transition: { duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] } },
-    exit: { opacity: 0, y: -50, height: 0, transition: { duration: 0.3, ease: [0.45, 0.05, 0.55, 0.95] } },
+    hidden: { opacity: 0, x: '100%' },
+    visible: { opacity: 1, x: 0, transition: { duration: 0.4, ease: [0.22, 1, 0.36, 1] } },
+    exit: { opacity: 0, x: '100%', transition: { duration: 0.3, ease: [0.22, 1, 0.36, 1] } },
+  };
+
+  const mobileItemVariants = {
+    hidden: { opacity: 0, x: 50 },
+    visible: { opacity: 1, x: 0 },
   };
 
   return (
-    <motion.header
-      initial={{ y: -100, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.7, ease: [0.25, 0.46, 0.45, 0.94] }}
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 py-4 px-6 md:px-10
-        ${scrolled
-          ? isDark
-            ? 'bg-gradient-to-r from-gray-950/90 to-gray-800/90 shadow-2xl backdrop-blur-xl border-b border-gray-700/50'
-            : 'bg-white/90 shadow-lg backdrop-blur-xl border-b border-gray-200/50'
-          : 'bg-transparent'
-        }
-        ${isDark ? 'text-gray-100' : 'text-gray-800'}
-        `}
-      style={{
-        '--color-accent': isDark ? '#F97316' : '#FF5722', // Example accent color
-        '--color-primary-dark': '#1A202C',
-        '--color-primary-light': '#F7FAFC',
-        '--color-secondary-dark': '#2D3748',
-        '--color-secondary-light': '#EDF2F7',
-      }}
-    >
-      <div className="container mx-auto flex justify-between items-center">
-        <Link
-          href="/"
-          className="text-3xl font-extrabold relative group overflow-hidden"
-        >
-          <motion.span
-            initial={{ y: 0 }}
-            whileHover={{ y: -5 }} // Slightly lift on hover
-            transition={{ type: "spring", stiffness: 300, damping: 20 }}
-            className="block relative z-10"
+    <>
+      <motion.header
+        initial={{ y: -100, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.7, ease: [0.25, 0.46, 0.45, 0.94] }}
+        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 py-4 px-6 md:px-10
+          ${scrolled
+            ? 'bg-primary/80 shadow-lg backdrop-blur-md border-b border-primary/5'
+            : 'bg-transparent'
+          }
+          text-primary
+          `}
+      >
+        <div className="container mx-auto flex justify-between items-center">
+          <Link
+            href="/"
+            className="text-2xl md:text-3xl font-black tracking-tighter relative group overflow-hidden uppercase z-50"
+            onClick={() => setIsOpen(false)}
           >
-            Abdullah Habib
-          </motion.span>
-          <motion.span
-            initial={{ width: 0 }}
-            whileHover={{ width: '100%' }}
-            transition={{ duration: 0.3 }}
-            className={`absolute bottom-0 left-0 h-1 rounded-full ${isDark ? 'bg-accent' : 'bg-orange-500'} origin-left`}
-          ></motion.span>
-        </Link>
+            <motion.span
+              initial={{ y: 0 }}
+              whileHover={{ y: -5 }}
+              transition={{ type: "spring", stiffness: 300, damping: 20 }}
+              className="block relative z-10"
+            >
+              Abdullah Habib
+            </motion.span>
+            <motion.span
+              initial={{ width: 0 }}
+              whileHover={{ width: '100%' }}
+              transition={{ duration: 0.3 }}
+              className="absolute bottom-0 left-0 h-1 rounded-full bg-accent origin-left"
+            ></motion.span>
+          </Link>
 
-        {/* Desktop Navigation */}
-        <nav className="hidden md:flex items-center gap-8 lg:gap-10">
-          {navItems.map((id, index) => (
+          {/* Desktop Navigation */}
+          <nav className="hidden md:flex items-center gap-8 lg:gap-10">
+            {navItems.map((id, index) => (
+              <motion.div
+                key={id}
+                initial="hidden"
+                animate="visible"
+                variants={navLinkVariants}
+                transition={{ delay: 0.1 * index, duration: 0.5 }}
+              >
+                <Link
+                  href={`#${id}`}
+                  className="font-bold text-sm lg:text-base relative group overflow-hidden py-1 uppercase tracking-widest hover:text-accent transition-colors duration-300"
+                >
+                  <span className="relative z-10">
+                    {id}
+                  </span>
+                  <motion.span
+                    className="absolute bottom-0 left-0 w-full h-0.5 rounded-full bg-accent"
+                    initial={{ scaleX: 0 }}
+                    whileHover={{ scaleX: 1 }}
+                    transition={{ duration: 0.3, ease: 'easeOut' }}
+                  />
+                </Link>
+              </motion.div>
+            ))}
+
+            <div className="flex items-center gap-6 pl-6 border-l border-primary/20">
+              <motion.a
+                href="https://github.com/abdullahhabibpro"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group hover:text-accent transition-colors duration-300"
+                aria-label="GitHub"
+                variants={socialIconVariants}
+                whileHover="hover"
+              >
+                <Github className="w-5 h-5" />
+              </motion.a>
+              <motion.a
+                href="https://linkedin.com/in/abdullahhabibullah"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group hover:text-accent transition-colors duration-300"
+                aria-label="LinkedIn"
+                variants={socialIconVariants}
+                whileHover="hover"
+              >
+                <Linkedin className="w-5 h-5" />
+              </motion.a>
+
+              <motion.button
+                onClick={toggleTheme}
+                className="p-2 rounded-full transition-all duration-300 transform hover:bg-secondary/20"
+                whileHover={{ scale: 1.15, rotate: 15 }}
+                whileTap={{ scale: 0.9 }}
+                aria-label="Toggle theme"
+              >
+                {isDark ? (
+                  <Sun className="w-5 h-5 text-accent" />
+                ) : (
+                  <Moon className="w-5 h-5 text-accent" />
+                )}
+              </motion.button>
+            </div>
+          </nav>
+
+          {/* Mobile Menu Button */}
+          <button
+            className="md:hidden p-2 rounded-lg focus:outline-none relative z-50 text-primary"
+            onClick={() => setIsOpen(!isOpen)}
+            aria-label="Toggle menu"
+          >
+            <AnimatePresence mode="wait" initial={false}>
+              {isOpen ? (
+                <motion.div
+                  key="x-icon"
+                  initial={{ rotate: -90, opacity: 0 }}
+                  animate={{ rotate: 0, opacity: 1 }}
+                  exit={{ rotate: 90, opacity: 0 }}
+                  transition={{ duration: 0.2 }}
+                >
+                  <X className="w-8 h-8" />
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="menu-icon"
+                  initial={{ rotate: 90, opacity: 0 }}
+                  animate={{ rotate: 0, opacity: 1 }}
+                  exit={{ rotate: -90, opacity: 0 }}
+                  transition={{ duration: 0.2 }}
+                >
+                  <Menu className="w-8 h-8" />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </button>
+        </div>
+
+        {/* Scroll Progress Bar */}
+        <motion.div
+          className="absolute bottom-0 left-0 right-0 h-[2px] bg-accent origin-left"
+          style={{ scaleX }}
+        />
+
+        {/* Mobile Navigation Overlay */}
+        <AnimatePresence>
+          {isOpen && (
             <motion.div
-              key={id}
               initial="hidden"
               animate="visible"
-              variants={navLinkVariants}
-              transition={{ delay: 0.1 * index, duration: 0.5 }}
+              exit="exit"
+              variants={mobileMenuVariants}
+              className="fixed inset-0 z-40 bg-primary/95 backdrop-blur-xl flex flex-col justify-center items-center md:hidden"
             >
-              <Link
-                href={`#${id}`}
-                className="font-semibold text-lg relative group overflow-hidden py-1"
-              >
-                <span className="relative z-10">
-                  {id.charAt(0).toUpperCase() + id.slice(1)}
-                </span>
-                <motion.span
-                  className={`absolute bottom-0 left-0 w-full h-0.5 rounded-full ${isDark ? 'bg-accent' : 'bg-orange-500'}`}
-                  initial={{ scaleX: 0 }}
-                  whileHover={{ scaleX: 1 }}
-                  transition={{ duration: 0.3, ease: 'easeOut' }}
-                />
-              </Link>
-            </motion.div>
-          ))}
-
-          <div className="flex items-center gap-6 pl-6 border-l border-gray-400/30">
-            <motion.a
-              href="https://github.com/abdullahhabibpro"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group"
-              aria-label="GitHub"
-              variants={socialIconVariants}
-              whileHover="hover"
-            >
-              <Github className="w-6 h-6 group-hover:drop-shadow-md transition-all duration-200" />
-            </motion.a>
-            <motion.a
-              href="https://linkedin.com/in/abdullahhabibullah"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group"
-              aria-label="LinkedIn"
-              variants={socialIconVariants}
-              whileHover="hover"
-            >
-              <Linkedin className="w-6 h-6 group-hover:drop-shadow-md transition-all duration-200" />
-            </motion.a>
-
-            <motion.button
-              onClick={toggleTheme}
-              className={`p-2 rounded-full transition-all duration-300 transform ${
-                isDark ? 'hover:bg-gray-700/60' : 'hover:bg-gray-200/60'
-              }`}
-              whileHover={{ scale: 1.15, rotate: 15 }}
-              whileTap={{ scale: 0.9 }}
-              aria-label="Toggle theme"
-            >
-              {isDark ? (
-                <Sun className="w-6 h-6 text-yellow-400" />
-              ) : (
-                <Moon className="w-6 h-6 text-blue-700" />
-              )}
-            </motion.button>
-          </div>
-        </nav>
-
-        {/* Mobile Menu Button */}
-        <button
-          className="md:hidden p-2 rounded-lg focus:outline-none relative z-50"
-          onClick={() => setIsOpen(!isOpen)}
-          aria-label="Toggle menu"
-        >
-          <AnimatePresence mode="wait" initial={false}>
-            {isOpen ? (
               <motion.div
-                key="x-icon"
-                initial={{ rotate: -90, opacity: 0 }}
-                animate={{ rotate: 0, opacity: 1 }}
-                exit={{ rotate: 90, opacity: 0 }}
-                transition={{ duration: 0.2 }}
+                initial="hidden"
+                animate="visible"
+                transition={{ delayChildren: 0.2, staggerChildren: 0.1 }}
+                className="flex flex-col items-center space-y-8"
               >
-                <X className="w-7 h-7" />
-              </motion.div>
-            ) : (
-              <motion.div
-                key="menu-icon"
-                initial={{ rotate: 90, opacity: 0 }}
-                animate={{ rotate: 0, opacity: 1 }}
-                exit={{ rotate: -90, opacity: 0 }}
-                transition={{ duration: 0.2 }}
-              >
-                <Menu className="w-7 h-7" />
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </button>
-      </div>
+                {navItems.map((id) => (
+                  <motion.div key={id} variants={mobileItemVariants}>
+                    <Link
+                      href={`#${id}`}
+                      className="text-4xl font-black uppercase tracking-tighter hover:text-accent transition-colors duration-300"
+                      onClick={() => setIsOpen(false)}
+                    >
+                      {id}
+                    </Link>
+                  </motion.div>
+                ))}
 
-      {/* Mobile Navigation */}
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial="hidden"
-            animate="visible"
-            exit="exit"
-            variants={mobileMenuVariants}
-            className={`md:hidden overflow-hidden ${isDark ? 'bg-gray-900/98' : 'bg-white/98'} mt-4 rounded-xl shadow-xl border ${isDark ? 'border-gray-700' : 'border-gray-200'}`}
-          >
-            <motion.div
-              initial={{ opacity: 0, y: -20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2, staggerChildren: 0.08 }}
-              className="flex flex-col p-6 space-y-4"
-            >
-              {navItems.map((id) => (
-                <motion.div key={id} variants={navLinkVariants}>
-                  <Link
-                    href={`#${id}`}
-                    className="py-3 px-4 rounded-lg font-medium text-lg block
-                      hover:bg-accent/10 transition-colors duration-200"
-                    onClick={() => setIsOpen(false)}
-                  >
-                    {id.charAt(0).toUpperCase() + id.slice(1)}
-                  </Link>
-                </motion.div>
-              ))}
-
-              <div className="flex items-center justify-between pt-5 border-t border-gray-400/20 mt-4">
-                <div className="flex gap-6">
-                  <motion.a
+                <motion.div
+                  variants={mobileItemVariants}
+                  className="flex items-center gap-8 pt-8 mt-8 border-t border-primary/10"
+                >
+                  <a
                     href="https://github.com/abdullahhabibpro"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="p-2 hover:text-accent transition-colors"
-                    whileHover={{ scale: 1.1 }}
-                    whileTap={{ scale: 0.9 }}
                   >
-                    <Github className="w-6 h-6" />
-                  </motion.a>
-                  <motion.a
+                    <Github className="w-8 h-8" />
+                  </a>
+                  <a
                     href="https://linkedin.com/in/abdullahhabibullah"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="p-2 hover:text-accent transition-colors"
-                    whileHover={{ scale: 1.1 }}
-                    whileTap={{ scale: 0.9 }}
                   >
-                    <Linkedin className="w-6 h-6" />
-                  </motion.a>
-                </div>
-
-                <motion.button
-                  onClick={toggleTheme}
-                  className={`p-2 rounded-full transition-all duration-300 transform ${
-                    isDark ? 'hover:bg-gray-700/50' : 'hover:bg-gray-200/50'
-                  }`}
-                  whileHover={{ scale: 1.15, rotate: 15 }}
-                  whileTap={{ scale: 0.9 }}
-                >
-                  {isDark ? <Sun className="w-6 h-6 text-yellow-400" /> : <Moon className="w-6 h-6 text-blue-700" />}
-                </motion.button>
-              </div>
+                    <Linkedin className="w-8 h-8" />
+                  </a>
+                  <button
+                    onClick={toggleTheme}
+                    className="p-2 hover:text-accent transition-colors"
+                  >
+                    {isDark ? <Sun className="w-8 h-8" /> : <Moon className="w-8 h-8" />}
+                  </button>
+                </motion.div>
+              </motion.div>
             </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </motion.header>
+          )}
+        </AnimatePresence>
+      </motion.header>
+    </>
   );
 }
